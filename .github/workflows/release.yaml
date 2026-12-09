@@ -1,0 +1,57 @@
+name: release
+on:
+  push:
+    branches: [main]
+jobs:
+  # Release Please maintains a release PR that bumps the version (root
+  # manifest and ts/package.json, via release-please-config.json), updates
+  # the changelog, and, when the PR is merged, creates the vX.Y.Z tag and
+  # GitHub release. The plain vX.Y.Z tag also versions the Go module.
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      releases_created: ${{ steps.release.outputs.releases_created }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+  # Publishing runs in this same workflow because tags created with the
+  # default GITHUB_TOKEN do not trigger other workflows.
+  npm-publish:
+    needs: release-please
+    if: needs.release-please.outputs.releases_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm provenance / trusted publishing
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v4
+      - uses: actions/setup-node@v7
+        with:
+          registry-url: https://registry.npmjs.org
+      - run: just install
+      - run: just build
+      - run: just test
+      - run: just lint
+      - name: Publish package
+        # Auth is npm Trusted Publishing (OIDC, via the id-token
+        # permission): the package on npmjs.com is configured with this
+        # repo and workflow as its trusted publisher. No token secret is
+        # involved; provenance is generated automatically.
+        # Skipping an already-published version makes releases idempotent:
+        # a re-run succeeds instead of dying on "cannot publish over
+        # previously published versions".
+        working-directory: ts
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "$name@$version already published; skipping"
+          else
+            npm publish --access public
+          fi
