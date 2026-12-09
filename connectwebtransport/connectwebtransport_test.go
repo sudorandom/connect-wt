@@ -140,8 +140,10 @@ func (testPingServer) CumSum(_ context.Context, stream pingv1connect.PingService
 	}
 }
 
-func TestWebTransportRoundTrip(t *testing.T) {
-	t.Parallel()
+// newTestClient serves handler over WebTransport on a loopback socket and
+// returns a client bound to a session with it.
+func newTestClient(t *testing.T, handler pingv1connect.PingServiceHandler) pingv1connect.PingServiceClient {
+	t.Helper()
 	cert, err := generateSelfSignedCert()
 	if err != nil {
 		t.Fatalf("failed to generate cert: %v", err)
@@ -160,10 +162,7 @@ func TestWebTransportRoundTrip(t *testing.T) {
 	t.Cleanup(func() { wtServer.Close() })
 
 	connectServer := connect.NewServer()
-	pingv1connect.RegisterPingServiceHandler(connectServer, testPingServer{
-		respHeaders:  map[string]string{"X-Test-Header": "header-val"},
-		respTrailers: map[string]string{"X-Test-Trailer": "trailer-val"},
-	})
+	pingv1connect.RegisterPingServiceHandler(connectServer, handler)
 
 	webtransportHandler := connectwebtransport.NewHandler(connectServer)
 
@@ -193,7 +192,7 @@ func TestWebTransportRoundTrip(t *testing.T) {
 			NextProtos:         []string{http3.NextProtoH3},
 		},
 	}
-	defer wtClient.Close()
+	t.Cleanup(func() { wtClient.Close() })
 
 	dialResp, session, err := wtClient.Dial(t.Context(), "https://"+addr+"/webtransport", nil)
 	if err != nil {
@@ -209,7 +208,15 @@ func TestWebTransportRoundTrip(t *testing.T) {
 	})
 
 	wtTransport := connectwebtransport.NewTransport(session)
-	client := pingv1connect.NewPingServiceClient(connect.NewClient(wtTransport))
+	return pingv1connect.NewPingServiceClient(connect.NewClient(wtTransport))
+}
+
+func TestWebTransportRoundTrip(t *testing.T) {
+	t.Parallel()
+	client := newTestClient(t, testPingServer{
+		respHeaders:  map[string]string{"X-Test-Header": "header-val"},
+		respTrailers: map[string]string{"X-Test-Trailer": "trailer-val"},
+	})
 
 	// 1. Unary call
 	t.Run("Unary", func(t *testing.T) {
@@ -312,4 +319,45 @@ func TestWebTransportRoundTrip(t *testing.T) {
 			t.Errorf("error detail = %q, want %q", got, want)
 		}
 	})
+}
+
+// failingSumServer ends a client-streaming RPC with an error before reading
+// any of the request.
+type failingSumServer struct {
+	testPingServer
+}
+
+func (failingSumServer) Sum(context.Context, pingv1connect.PingServiceSumServerStream) (*pingv1.SumResponse, error) {
+	return nil, connect.NewError(connect.CodeResourceExhausted, "no more sums")
+}
+
+// The server may end an RPC while the client is still sending, after which
+// it stops reading the stream. The client must then get io.EOF from Send
+// and the server's error from the response, not the stream errors that
+// writing to and closing a stopped stream produce.
+func TestServerEndsBeforeClientFinishesSending(t *testing.T) {
+	t.Parallel()
+	client := newTestClient(t, failingSumServer{})
+	stream, err := client.Sum(t.Context())
+	if err != nil {
+		t.Fatalf("Sum failed: %v", err)
+	}
+
+	// Keep sending until word that the server stopped reading arrives.
+	var sendErr error
+	for deadline := time.Now().Add(5 * time.Second); sendErr == nil && time.Now().Before(deadline); {
+		sendErr = stream.Send(&pingv1.SumRequest{Number: 1})
+	}
+	if !errors.Is(sendErr, io.EOF) {
+		t.Fatalf("Send error = %v, want io.EOF", sendErr)
+	}
+
+	_, err = stream.CloseAndReceive()
+	var connectErr *connect.Error
+	if !errors.As(err, &connectErr) {
+		t.Fatalf("CloseAndReceive error = %v, want *connect.Error", err)
+	}
+	if got, want := connectErr.Code(), connect.CodeResourceExhausted; got != want {
+		t.Errorf("error code = %v, want %v", got, want)
+	}
 }

@@ -21,8 +21,10 @@ package connectwebtransport
 import (
 	"context"
 	"errors"
+	"io"
 
 	"connectrpc.com/connect/v2"
+	"github.com/quic-go/quic-go"
 	"github.com/quic-go/webtransport-go"
 	"github.com/sudorandom/connect-wt/internal/bidiprotocol"
 )
@@ -164,7 +166,7 @@ func (t *transport) NewClientStream(ctx context.Context, spec connect.Spec) (con
 	return bidiprotocol.NewClientStream(
 		ctx,
 		spec,
-		&streamConn{stream: stream},
+		&clientStreamConn{streamConn{stream: stream}},
 		callInfo,
 		t.opts.Options,
 	), nil
@@ -193,4 +195,44 @@ func (c *streamConn) CloseSend() error {
 func (c *streamConn) Close() error {
 	c.stream.CancelRead(0)
 	return nil
+}
+
+// clientStreamConn is the client's side of an RPC's stream. A server may
+// end an RPC while the client is still sending, most often by answering
+// with an error, and it then stops reading the stream. Sending to a stream
+// the peer stopped reading fails, and that failure must not hide the
+// server's answer: connect.ClientStream asks for io.EOF from Send in that
+// case, so the caller moves on to Receive.
+type clientStreamConn struct {
+	streamConn
+}
+
+func (c *clientStreamConn) WriteEnvelope(flag uint8, payload []byte) error {
+	err := c.streamConn.WriteEnvelope(flag, payload)
+	if stoppedByPeer(err) {
+		return io.EOF
+	}
+	return err
+}
+
+func (c *clientStreamConn) CloseSend() error {
+	err := c.streamConn.CloseSend()
+	if err != nil && stoppedByPeer(context.Cause(c.stream.Context())) {
+		// There is nothing left to half-close.
+		return nil
+	}
+	return err
+}
+
+// stoppedByPeer reports whether err is the peer telling this side to stop
+// sending on a stream. Writes report that as a WebTransport error; the
+// stream's context, which belongs to the QUIC stream underneath, reports it
+// as a QUIC one.
+func stoppedByPeer(err error) bool {
+	var webTransportErr *webtransport.StreamError
+	if errors.As(err, &webTransportErr) {
+		return webTransportErr.Remote
+	}
+	var quicErr *quic.StreamError
+	return errors.As(err, &quicErr) && quicErr.Remote
 }
