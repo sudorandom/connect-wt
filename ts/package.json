@@ -1,0 +1,47 @@
+{
+  "name": "@sudorandom/connect-wt",
+  "version": "0.1.0",
+  "description": "WebTransport client transport for ConnectRPC",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sudorandom/connect-wt.git",
+    "directory": "ts"
+  },
+  "scripts": {
+    "prebuild": "rm -rf ./dist/*",
+    "build": "tsc --project tsconfig.build.json --outDir ./dist",
+    "test": "tsc --noEmit",
+    "format": "biome format --write .",
+    "lint": "biome lint --error-on-warnings .",
+    "attw": "attw --pack --profile esm-only"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "peerDependencies": {
+    "@bufbuild/protobuf": "^2.7.0",
+    "@connectrpc/connect": "^2.1.0"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@biomejs/biome": "^2.3.8",
+    "@bufbuild/protobuf": "^2.13.0",
+    "@connectrpc/connect": "^2.1.2",
+    "typescript": "^7.0.2"
+  }
+}

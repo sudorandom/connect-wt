@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>connect-wt demo</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>connect-wt</h1>
+        <p id="status" data-state="pending">Connecting…</p>
+      </header>
+      <ol id="log" aria-live="polite"></ol>
+      <form id="form">
+        <input
+          id="sentence"
+          autocomplete="off"
+          placeholder="Say something to Eliza"
+          aria-label="Message"
+          disabled
+        />
+        <button type="submit" disabled>Send</button>
+      </form>
+    </main>
+    <script type="module" src="bundle.js"></script>
+  </body>
+</html>
