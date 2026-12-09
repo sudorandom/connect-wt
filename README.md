@@ -14,7 +14,7 @@ WebTransport is available in every major browser (Chrome 97+, Firefox 114+, Safa
 | `@sudorandom/connect-wt` (in [`ts/`](ts)) | Browser client transport |
 
 > [!NOTE]
-> The Go package builds on connect-go **v2** and its new `Transport` API ([connectrpc/connect-go#951](https://github.com/connectrpc/connect-go/pull/951)), which is unreleased. This module pins a pseudo-version of the upstream `v2` branch; expect breaking changes until v2 ships.
+> The Go package builds on connect-go **v2** (`connectrpc.com/connect/v2`) and its `Transport` API. It does not work with connect-go v1.
 
 > [!NOTE]
 > The npm package is **ESM-only**.

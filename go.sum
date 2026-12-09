@@ -1,5 +1,5 @@
-connectrpc.com/connect/v2 v2.0.0-20260801003603-115cba7c7d36 h1:YQBQpa3klr/lhU851GCht3KDHtylzNrlmZL5Q+08a3c=
-connectrpc.com/connect/v2 v2.0.0-20260801003603-115cba7c7d36/go.mod h1:UpzfeHmaxWvGwYaeR1oFdUMrQAlDU95GAHtIncNctGc=
+connectrpc.com/connect/v2 v2.1.0 h1:xTJDl+mLsx5n/saiwphmU63iBKkvwhnvO90nZlG6rWM=
+connectrpc.com/connect/v2 v2.1.0/go.mod h1:N32OLrstcPUzkykFynnefFro3+xzSdOrZlK2jHmS/xo=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/dunglas/httpsfv v1.1.0 h1:Jw76nAyKWKZKFrpMMcL76y35tOpYHqQPzHQiwDvpe54=

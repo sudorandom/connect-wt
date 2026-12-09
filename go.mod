@@ -1,9 +1,9 @@
 module github.com/sudorandom/connect-wt
 
-go 1.25.0
+go 1.26.0
 
 require (
-	connectrpc.com/connect/v2 v2.0.0-20260801003603-115cba7c7d36
+	connectrpc.com/connect/v2 v2.1.0
 	github.com/quic-go/quic-go v0.61.0
 	github.com/quic-go/webtransport-go v0.12.0
 	google.golang.org/protobuf v1.36.11

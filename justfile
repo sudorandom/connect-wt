@@ -53,7 +53,7 @@ format:
 demo: install build
     go run ./demo
 
-# Upgrade Go dependencies except the pinned connect-go v2 pseudo-version
+# Upgrade Go dependencies
 upgrade:
     go get -u -t ./...
     go mod tidy -v
