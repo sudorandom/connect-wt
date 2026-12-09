@@ -1,5 +1,10 @@
 # connect-wt
 
+[![Release](https://img.shields.io/github/v/release/sudorandom/connect-wt)](https://github.com/sudorandom/connect-wt/releases)
+[![Go Reference](https://pkg.go.dev/badge/github.com/sudorandom/connect-wt/connectwebtransport.svg)](https://pkg.go.dev/github.com/sudorandom/connect-wt/connectwebtransport)
+[![npm](https://img.shields.io/npm/v/@sudorandom/connect-wt)](https://www.npmjs.com/package/@sudorandom/connect-wt)
+[![TypeScript Reference](https://img.shields.io/badge/jsDocs.io-reference-blue)](https://www.jsdocs.io/package/@sudorandom/connect-wt)
+
 [ConnectRPC](https://connectrpc.com) over WebTransport: full bidirectional streaming from the browser, with a Go server and client and a TypeScript browser client.
 
 Browsers can't do full bidirectional streaming with the plain Connect protocol, because `fetch` can't stream request bodies in every browser and network path. WebTransport can. This project carries Connect RPCs over one WebTransport (HTTP/3) session, with one QUIC stream per RPC. QUIC does the multiplexing, so the protocol needs no stream IDs and one slow RPC never blocks another.
